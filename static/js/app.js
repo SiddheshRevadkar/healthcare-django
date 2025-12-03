@@ -1,4 +1,4 @@
-/* app.js - STT, Translate, TTS, UI extras (waveform, floating cards, dark mode) */
+/* Clean app.js without sidebar — STT, Translation, TTS, UI animations */
 
 /* --------- UI refs --------- */
 const origDiv = document.getElementById("orig");
@@ -13,201 +13,196 @@ const clearTranslation = document.getElementById("clearTranslation");
 const micPulse = document.getElementById("micPulse");
 const waveform = document.getElementById("waveform");
 const floatingArea = document.getElementById("floatingArea");
-const liveStatus = document.getElementById("liveStatus");
 const autoPlay = document.getElementById("autoPlay");
+const toggleDark = document.getElementById("toggleDark");
 
 let recognition = null;
 let currentFinal = "";
 
-/* ---------- Dark mode & sidebar ---------- */
-const toggleDark = document.getElementById("toggleDark");
-const sidebar = document.querySelector(".sidebar");
-const openSidebar = document.getElementById("openSidebar");
-const collapseSidebarBtn = document.getElementById("collapseSidebar");
-
+/* ---------- DARK MODE ---------- */
 function setDark(val){
   if(val) document.body.classList.add("dark");
   else document.body.classList.remove("dark");
-  localStorage.setItem("dark", val ? "1":"0");
+  localStorage.setItem("dark", val ? "1" : "0");
 }
-setDark(localStorage.getItem("dark")==="1");
+setDark(localStorage.getItem("dark") === "1");
 
-if(toggleDark) toggleDark.addEventListener("click", ()=> setDark(!(document.body.classList.contains("dark"))));
-
-if(openSidebar) openSidebar.addEventListener("click", ()=> {
-  sidebar.classList.toggle("collapsed");
-  document.getElementById("main").classList.toggle("shifted");
+toggleDark.addEventListener("click", () => {
+  setDark(!document.body.classList.contains("dark"));
 });
-if(collapseSidebarBtn) collapseSidebarBtn.addEventListener("click", ()=> sidebar.classList.toggle("collapsed"));
 
-/* ---------- Floating cards (history) ---------- */
+/* ---------- Floating cards ---------- */
 function pushFloatingCard(text){
   const el = document.createElement("div");
   el.className = "floating-card";
   el.textContent = text;
+
   floatingArea.prepend(el);
+
   setTimeout(()=> {
-    el.style.transform = "translateY(-8px)";
     el.style.opacity = "1";
-  },20);
-  setTimeout(()=> el.remove(), 12000); // auto remove
+    el.style.transform = "translateY(-6px)";
+  }, 30);
+
+  setTimeout(()=> el.remove(), 9000);
 }
 
-/* ---------- STT setup ---------- */
+/* ---------- Speech Recognition ---------- */
 function setupRecognition(){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if(!SR) {
-    alert("Web Speech API not supported. Use Chrome.");
+  if(!SR){
+    alert("Speech Recognition not supported in this browser.");
     return null;
   }
-  const rec = new SR();
-  rec.lang = srcLangSel.value || "en-US";
-  rec.interimResults = true;
-  rec.continuous = true;
 
-  rec.onstart = ()=> {
-    console.log("rec start");
+  const rec = new SR();
+  rec.lang = srcLangSel.value;
+  rec.continuous = true;
+  rec.interimResults = true;
+
+  rec.onstart = () => {
     btnStart.classList.add("listening");
     micPulse.classList.add("active");
-    liveStatus.textContent = "● Listening";
-    liveStatus.style.background = "#e6fff1";
-    liveStatus.style.color = "#059669";
     startWave();
-  }
-  rec.onend = ()=> {
-    console.log("rec end");
+  };
+
+  rec.onend = () => {
     btnStart.classList.remove("listening");
     micPulse.classList.remove("active");
-    liveStatus.textContent = "● Idle";
-    liveStatus.style.background = "";
-    liveStatus.style.color = "";
     stopWave();
-  }
-  rec.onresult = (evt)=> {
+  };
+
+  rec.onresult = (evt) => {
     let interim = "", finalTxt = "";
-    for(let i = evt.resultIndex; i < evt.results.length; ++i){
-      const r = evt.results[i];
+
+    for (let i = evt.resultIndex; i < evt.results.length; i++){
+      let r = evt.results[i];
       if(r.isFinal) finalTxt += r[0].transcript;
       else interim += r[0].transcript;
     }
-    if(interim) origDiv.textContent = (currentFinal ? currentFinal + " " : "") + interim;
+
+    if(interim) origDiv.textContent = currentFinal + " " + interim;
+
     if(finalTxt){
-      currentFinal = (currentFinal ? currentFinal + " " : "") + finalTxt;
+      currentFinal = currentFinal + " " + finalTxt;
       origDiv.textContent = currentFinal;
       translateText(finalTxt);
     }
   };
-  rec.onerror = (e)=> console.warn("rec error", e);
+
   return rec;
 }
 
-btnStart.addEventListener("click", ()=> {
+btnStart.addEventListener("click", () => {
   if(!recognition) recognition = setupRecognition();
-  try{
-    recognition.lang = srcLangSel.value;
+  recognition.lang = srcLangSel.value;
+
+  try {
     recognition.start();
-  }catch(e){ console.warn(e); }
+  } catch(e) {
+    console.warn("Already listening...");
+  }
 });
 
-btnStop.addEventListener("click", ()=> {
+btnStop.addEventListener("click", () => {
   if(recognition) recognition.stop();
 });
 
-/* ---------- Waveform animation control ---------- */
+/* ---------- Waveform Animation ---------- */
 let waveInterval = null;
+
 function startWave(){
-  // randomize bar heights for visual effect
-  waveInterval = setInterval(()=> {
+  waveInterval = setInterval(() => {
     const bars = document.querySelectorAll(".waveform .bar");
-    bars.forEach((b,i)=> {
+    bars.forEach((b) => {
       const h = Math.floor(8 + Math.random()*40);
       b.style.height = h + "px";
     });
-  }, 160);
-}
-function stopWave(){
-  if(waveInterval) clearInterval(waveInterval);
-  // reset
-  const bars = document.querySelectorAll(".waveform .bar");
-  bars.forEach((b)=> b.style.height = "6px");
+  }, 150);
 }
 
-/* ---------- Translate API call ---------- */
+function stopWave(){
+  if(waveInterval) clearInterval(waveInterval);
+  const bars = document.querySelectorAll(".waveform .bar");
+  bars.forEach((b) => b.style.height = "6px");
+}
+
+/* ---------- Translation ---------- */
 async function translateText(txt){
   try{
     const res = await fetch("/api/translate/", {
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({text: txt, target_lang: tgtLangSel.value})
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ text: txt, target_lang: tgtLangSel.value })
     });
+
     const j = await res.json();
-    const prev = (transDiv.textContent && !transDiv.textContent.includes("No translation")) ? (transDiv.textContent + " ") : "";
-    transDiv.textContent = prev + (j.translated || j.translatedText || "[no translation]");
-    pushFloatingCard("Translated: " + (j.translated || j.translatedText || "[no translation]"));
-    // auto play if toggled
-    if(autoPlay && autoPlay.checked) speakText(j.translated || j.translatedText || "");
-  }catch(e){
-    console.error("translate error", e);
+    const translated =
+      j.translated || j.translatedText || "[no translation]";
+
+    transDiv.textContent =
+      (transDiv.textContent.includes("No translation") ? "" : transDiv.textContent + " ") +
+      translated;
+
+    pushFloatingCard("Translated: " + translated);
+
+    if(autoPlay.checked) speakText(translated);
+
+  } catch (e) {
     transDiv.textContent = "[translation error]";
   }
 }
 
-/* ---------- DEMO fallback & MyMemory logic (server handles most) ---------- */
-
-/* ---------- TTS (with Marathi fallback) ---------- */
+/* ---------- TTS with Marathi fallback ---------- */
 function getBestVoice(lang){
   const voices = speechSynthesis.getVoices();
-  // try exact
-  let v = voices.find(x => x.lang === lang);
-  if(v) return {voice:v, lang};
-  // if marathi requested, prefer hi
-  if(lang && lang.startsWith("mr")){
-    v = voices.find(x => x.lang.startsWith("hi"));
-    if(v) return {voice:v, lang:"hi-IN"};
+
+  let v = voices.find(voice => voice.lang === lang);
+  if(v) return { voice: v, lang };
+
+  if(lang.startsWith("mr")){
+    v = voices.find(voice => voice.lang.startsWith("hi"));
+    if(v) return { voice: v, lang: "hi-IN" };
   }
-  // try short match
-  if(lang && lang.includes("-")){
-    const short = lang.split("-")[0];
-    v = voices.find(x => x.lang.startsWith(short));
-    if(v) return {voice:v, lang: short+"-IN"};
-  }
-  return {voice: voices[0] || null, lang: lang || "en-US"};
+
+  let short = lang.split("-")[0];
+  v = voices.find(voice => voice.lang.startsWith(short));
+  if(v) return { voice: v, lang };
+
+  return { voice: voices[0], lang: "en-US" };
 }
 
 function speakText(text){
-  if(!text || text.trim()==="") return;
-  if(!('speechSynthesis' in window)){
-    alert("Speech Synthesis not supported in this browser.");
-    return;
-  }
-  const ut = new SpeechSynthesisUtterance(text);
-  const tgt = tgtLangSel.value || "hi-IN";
-  const {voice, lang} = getBestVoice(tgt);
-  if(voice) ut.voice = voice;
-  ut.lang = lang;
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(ut);
+  if(!text || !text.trim()) return;
+
+  const u = new SpeechSynthesisUtterance(text);
+  const tgt = tgtLangSel.value;
+
+  const { voice, lang } = getBestVoice(tgt);
+  u.voice = voice;
+  u.lang = lang;
+
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
 }
 
-btnSpeakTrans.addEventListener("click", ()=> {
-  const txt = transDiv.textContent.replace(/^\[demo-mode\]\s*/i, "").trim();
-  if(!txt) { alert("No translation to speak"); return; }
+btnSpeakTrans.addEventListener("click", () => {
+  const txt = transDiv.textContent.trim();
+  if(!txt || txt.includes("No translation")) return;
   speakText(txt);
 });
 
-/* ---------- Clear buttons ---------- */
-clearOriginal.addEventListener("click", ()=> { currentFinal=""; origDiv.textContent="No transcript yet"; });
-clearTranslation.addEventListener("click", ()=> { transDiv.textContent="No translation yet"; });
+/* ---------- Clear Buttons ---------- */
+clearOriginal.addEventListener("click", () => {
+  currentFinal = "";
+  origDiv.textContent = "No transcript yet";
+});
 
-/* ---------- push initial voices (some browsers load voices asynchronously) ---------- */
-window.speechSynthesis.onvoiceschanged = ()=> {
-  console.log("voices changed", speechSynthesis.getVoices());
+clearTranslation.addEventListener("click", () => {
+  transDiv.textContent = "No translation yet";
+});
+
+/* ---------- Init ---------- */
+window.speechSynthesis.onvoiceschanged = () => {
+  console.log("Voices loaded:", speechSynthesis.getVoices().length);
 };
-
-/* ---------- init ---------- */
-(function init(){
-  // show online status (approx)
-  liveStatus.textContent = "● Ready";
-  liveStatus.style.background = "#e6f0ff";
-  liveStatus.style.color = "#1157d3";
-})();
