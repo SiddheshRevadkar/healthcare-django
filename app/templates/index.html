@@ -1,0 +1,111 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Healthcare Translator — AI Prototype</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+
+<body>
+
+  <!-- HEADER -->
+  <header class="hero">
+    <h1>🩺 AI Healthcare Translator</h1>
+    <p>Real-time multilingual voice translation using AI</p>
+  </header>
+
+  <main class="container">
+
+    <!-- TOP RIGHT DARK MODE -->
+    <div class="top-right-actions">
+      <button id="toggleDark" class="dark-toggle">🌙</button>
+    </div>
+
+    <!-- CONTROLS CARD -->
+    <section class="controls card glass">
+
+      <!-- LANGUAGE SELECT -->
+      <div class="row">
+        <div class="form-group">
+          <label>Input Language</label>
+          <select id="srcLang" class="select">
+            <option value="en-US">English</option>
+            <option value="hi-IN">Hindi</option>
+            <option value="mr-IN">Marathi</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Output Language</label>
+          <select id="tgtLang" class="select">
+            <option value="hi-IN">Hindi</option>
+            <option value="en-US">English</option>
+            <option value="mr-IN">Marathi</option>
+          </select>
+        </div>
+
+      </div>
+
+      <!-- MIC + ACTIONS -->
+      <div class="mic-area">
+
+        <div class="mic-wrap">
+          <button id="btnStart" class="mic primary" title="Start speaking">
+            🎤
+          </button>
+          <div id="micPulse" class="mic-pulse"></div>
+          <div id="waveform" class="waveform">
+            <span class="bar b1"></span>
+            <span class="bar b2"></span>
+            <span class="bar b3"></span>
+            <span class="bar b4"></span>
+            <span class="bar b5"></span>
+          </div>
+        </div>
+
+        <div class="mic-actions">
+          <button id="btnStop" class="btn small">Stop</button>
+          <button id="btnSpeakTrans" class="btn small accent">Speak</button>
+        </div>
+
+      </div>
+
+      <!-- CLEAR + AUTOPLAY -->
+      <div class="row small-row">
+        <button id="clearOriginal" class="mini-btn">Clear Original</button>
+        <button id="clearTranslation" class="mini-btn">Clear Translation</button>
+
+        <div class="spacer"></div>
+
+        <label class="small">Auto-Play</label>
+        <input id="autoPlay" type="checkbox"/>
+      </div>
+
+    </section>
+
+    <!-- TRANSCRIPTS SECTION -->
+    <section class="panes">
+      <div class="pane card glass">
+        <h3>📌 Original (Live)</h3>
+        <div id="orig" class="content muted">No transcript yet</div>
+      </div>
+
+      <div class="pane card glass">
+        <h3>🌐 Translated</h3>
+        <div id="trans" class="content muted">No translation yet</div>
+      </div>
+    </section>
+
+    <!-- FLOATING HISTORY CARDS -->
+    <section class="floating-area" id="floatingArea"></section>
+
+    <footer class="footer">
+      <p>Prototype only — No patient data stored.</p>
+    </footer>
+
+  </main>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
