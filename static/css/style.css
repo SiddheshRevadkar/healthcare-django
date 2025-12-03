@@ -230,4 +230,13 @@
     background:#0d1c30;
     color:#cfe3ff;
   }
+  .mic {
+    position: relative;
+    z-index: 1000;
+  }
+  
+  .mic-pulse,
+  .waveform {
+    pointer-events: none;
+  }
   
